@@ -1,5 +1,11 @@
 # IOC Desk — Free Edition
 
+**Official website:** [https://iocdesk.com](https://iocdesk.com)
+
+Visit the official website for more information, application downloads, user documentation, API references, and IOC Desk Enterprise capabilities.
+
+---
+
 IOC Desk is a local indicator-of-compromise (IOC) extraction and review application. This public source distribution contains the free desktop application, CLI and shared analysis engine. It requires no account, activation, subscription, license server or publisher signing credentials.
 
 ## Features
