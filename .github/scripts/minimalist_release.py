@@ -16,8 +16,6 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGETS = {
     "x86_64-pc-windows-msvc": ("windows-x64", ".zip", ".exe"),
     "x86_64-unknown-linux-gnu": ("linux-x86_64", ".tar.gz", ""),
-    "x86_64-apple-darwin": ("macos-x86_64", ".tar.gz", ""),
-    "aarch64-apple-darwin": ("macos-aarch64", ".tar.gz", ""),
 }
 # Explicit allowlist: do not package the checkout, target directory, or local data.
 DOCUMENTS = (
@@ -160,8 +158,7 @@ def publish(ver: str, directory: Path) -> None:
     notes = (
         f"IOC Desk Mini - Minimalist Build {tag}\n\n"
         f"Source commit: `{sha}`\n\n"
-        "Native portable desktop and CLI binaries for Windows x64, Linux x86-64, "
-        "macOS Intel and Apple Silicon. Verify downloads using SHA256SUMS.txt. "
+        "Native portable desktop and CLI binaries for Windows x64, and Linux x86-64. Verify downloads using SHA256SUMS.txt. "
         "Binaries are unsigned and are not installers. Optional PDF/OCR tools are installed separately. "
         "No Enterprise server, activation or signing credentials are included.\n\n"
         "Published automatically after all matrix builds, automated Rust tests and asset checks succeed.\n\n"
