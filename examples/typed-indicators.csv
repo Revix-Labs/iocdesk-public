@@ -1,0 +1,6 @@
+type,value,note
+domain,Example.COM,Preserve this source row while normalizing the hostname
+url,hxxps://Portal[.]example[.]com/MixedCase?Key=AbC,Do not lowercase path or query
+ipv4,192.0.2.44,Documentation network
+sha256,0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef,Synthetic hash shape
+sha256,abc123,Invalid length must appear as an import diagnostic

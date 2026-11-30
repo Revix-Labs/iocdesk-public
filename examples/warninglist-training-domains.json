@@ -1,0 +1,7 @@
+{
+  "name": "Training domains",
+  "version": 1,
+  "description": "Original sample list for IOC Desk. Example domains are context requiring analyst review; a match is not a reputation verdict.",
+  "type": "hostname",
+  "list": ["example.com", "example.net", "example.org"]
+}

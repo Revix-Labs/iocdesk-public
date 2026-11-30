@@ -1,0 +1,18 @@
+DEMONSTRATION ONLY — reserved domains and documentation addresses
+
+An analyst observed hxxps://Collector[.]example[.]com/CaseSensitive?Token=ABC
+in a training report. Keep the path and query exactly as written.
+
+Network context: 198.51.100.23 and 2001:db8::23.
+Repeated observation from the same report: 198.51.100.23.
+The address 10.20.30.40 is internal context, not a public blocklist entry.
+
+Reporter address: analyst[@]example[.]com.
+Example hash-shaped text (synthetic, not a malware verdict):
+0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+Malformed address to inspect in the import diagnostics: 999.2.3.4
+Malformed hash candidate: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+Every candidate starts in Needs review. These examples should not be deployed
+as real threat intelligence.

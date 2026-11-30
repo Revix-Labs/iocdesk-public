@@ -1,0 +1,8 @@
+{
+  "indicators": [
+    {"type": "domain", "value": "Example.COM", "context": "Training example"},
+    {"type": "url", "value": "hxxps://Portal[.]example[.]com/MixedCase?Key=AbC"},
+    {"type": "ipv6", "value": "2001:db8::44"},
+    {"type": "sha256", "value": "too-short"}
+  ]
+}

@@ -1,0 +1,48 @@
+[package]
+name = "iocdesk"
+version = "0.5.1"
+edition = "2024"
+rust-version = "1.88"
+description = "Local IOC extraction and review"
+authors = ["Thomas Perkins"]
+default-run = "iocdesk"
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:rfd", "dep:image"]
+
+[dependencies]
+anyhow = "1"
+aho-corasick = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive"] }
+csv = "1.3"
+directories = "6"
+hex = "0.4"
+ipnet = "2"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+fs2 = "0.4"
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "x11"], optional = true }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[[bin]]
+name = "iocdesk"
+path = "src/main.rs"
+
+[[bin]]
+name = "iocdesk-desktop"
+path = "src/desktop.rs"
+required-features = ["gui"]
