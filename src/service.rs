@@ -66,8 +66,25 @@ impl AppService {
             selected.len() == ids.len(),
             "The selected indicator is no longer in this review"
         );
+        Self::decide_verified_indices(review, &selected, state, reason)
+    }
+
+    /// Internal fast path for the desktop's already validated, private in-memory
+    /// review. External documents still pass through the full validation above.
+    /// The selection is resolved against the current review's immutable index.
+    pub(crate) fn decide_verified_indices(
+        review: &mut Review,
+        indices: &[usize],
+        state: DecisionState,
+        reason: &str,
+    ) -> Result<()> {
+        ensure!(!indices.is_empty(), "Select at least one indicator");
+        ensure!(reason.len() <= 8000, "Decision reasons are limited to 8,000 bytes");
+        let selected: BTreeSet<_> = indices.iter().copied().collect();
         for &index in &selected {
-            let i = &review.indicators[index];
+            let i = review.indicators.get(index).context("Selected indicator no longer exists")?;
+            ensure!(i.decision.context_fingerprint == i.fingerprint(&review.profile_hash),
+                "Selected evidence changed; rescan the source");
             validate_decision_reason(i, &review.profile, state, reason)?;
         }
         for index in selected {
@@ -76,7 +93,7 @@ impl AppService {
                 state,
                 reason: reason.trim().to_owned(),
                 updated_at: now(),
-                context_fingerprint: i.fingerprint(&review.profile_hash),
+                context_fingerprint: i.decision.context_fingerprint.clone(),
                 inherited_from: None,
             };
         }

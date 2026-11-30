@@ -8,3 +8,5 @@ pub mod gui;
 pub mod model;
 pub mod service;
 pub mod storage;
+pub mod priority;
+pub mod history;

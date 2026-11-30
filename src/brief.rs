@@ -35,7 +35,7 @@ pub fn markdown(
     )?;
     writeln!(
         &mut out,
-        "\n**Interpretation:** candidate syntax is not a maliciousness verdict. Review and verify evidence before exporting or deploying indicators."
+        "\n**Interpretation:** candidate syntax is not a maliciousness verdict. Published outputs still require the existing explicit approval gate."
     )?;
     if agent_prompt {
         writeln!(

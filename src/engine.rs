@@ -294,6 +294,7 @@ fn analyze_internal(
         issues: Vec::new(),
         observations: 0,
         decision_context_hash: String::new(),
+        center_context: mappings.is_none(),
     };
     for source in &sources {
         match source.format {
@@ -442,6 +443,8 @@ struct Collector<'a> {
     issues: Vec<ImportIssue>,
     observations: usize,
     decision_context_hash: String,
+    // Keep the stable mapped workflow analysis format unchanged.
+    center_context: bool,
 }
 
 impl Collector<'_> {
@@ -551,6 +554,7 @@ impl Collector<'_> {
         // A long report line may contain thousands of candidates. Hash its
         // complete context once per scan, not once for every observation.
         self.decision_context_hash = digest(context);
+        let center = self.center_context && std::ptr::eq(text, context);
         let mut occupied: BTreeMap<usize, usize> = BTreeMap::new();
         let mut positions = CharacterCursor::default();
         for m in URL_RE.find_iter(text) {
@@ -576,7 +580,7 @@ impl Collector<'_> {
                     value,
                     m.as_str(),
                     &loc,
-                    context,
+                    &candidate_context(context, m.start(), center),
                     cleaned != m.as_str(),
                 )?,
                 Err(e) => self.issue(
@@ -601,7 +605,7 @@ impl Collector<'_> {
                     value,
                     m.as_str(),
                     &loc,
-                    context,
+                    &candidate_context(context, m.start(), center),
                     false,
                 )?,
                 Err(e) => self.issue(
@@ -631,7 +635,7 @@ impl Collector<'_> {
                     value,
                     ipv6_raw,
                     &loc,
-                    context,
+                    &candidate_context(context, m.start(), center),
                     false,
                 )?,
                 Err(e) => self.issue(
@@ -657,7 +661,7 @@ impl Collector<'_> {
                     value,
                     m.as_str(),
                     &loc,
-                    context,
+                    &candidate_context(context, m.start(), center),
                     false,
                 )?,
                 Err(e) => self.issue(
@@ -682,7 +686,7 @@ impl Collector<'_> {
                     value,
                     m.as_str(),
                     &positions.location(location, text, m.start()),
-                    context,
+                    &candidate_context(context, m.start(), center),
                     false,
                 )?;
                 occupied.insert(m.start(), m.end());
@@ -701,7 +705,7 @@ impl Collector<'_> {
                     m.as_str().to_ascii_lowercase(),
                     m.as_str(),
                     &loc,
-                    context,
+                    &candidate_context(context, m.start(), center),
                     false,
                 )?;
             } else {
@@ -1591,6 +1595,24 @@ impl CharacterCursor {
         format!("{base}, character {}", self.characters + 1)
     }
 }
+/// For local free-text evidence, center a bounded UTF-8 excerpt on the match.
+/// The complete original source and full decision-context hash remain intact.
+fn candidate_context(context: &str, start: usize, center: bool) -> std::borrow::Cow<'_, str> {
+    if !center || context.len() <= MAX_CONTEXT_CHARS {
+        return std::borrow::Cow::Borrowed(context);
+    }
+    let left = context[..start].char_indices().rev().nth(159).map_or(0, |(i, _)| i);
+    let right = context[start..].char_indices().nth(478).map_or(context.len(), |(i, _)| start + i);
+    if left == 0 && right == context.len() {
+        return std::borrow::Cow::Borrowed(context);
+    }
+    let mut out = String::new();
+    if left > 0 { out.push('…'); }
+    out.push_str(&context[left..right]);
+    if right < context.len() { out.push('…'); }
+    std::borrow::Cow::Owned(out)
+}
+
 fn excerpt(s: &str, limit: usize) -> String {
     let mut chars = s.chars();
     let mut result: String = chars.by_ref().take(limit).collect();

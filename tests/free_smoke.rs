@@ -23,7 +23,7 @@ fn cli_only_exposes_local_commands() {
     let output = Command::new(env!("CARGO_BIN_EXE_iocdesk")).arg("--help").output().unwrap();
     assert!(output.status.success());
     let help = String::from_utf8(output.stdout).unwrap();
-    for name in ["scan", "decide", "export", "enrich", "brief"] {
+    for name in ["scan", "decide", "export", "enrich", "brief", "priority", "history"] {
         assert!(help.lines().any(|line| line.split_whitespace().next() == Some(name)), "Missing {name}");
     }
     for name in ["serve", "license", "workflow", "batch", "feed", "deploy", "collect", "server-backup"] {

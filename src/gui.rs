@@ -1,5 +1,5 @@
 //! Minimal local desktop workbench. No licensing, team, or update clients.
-use crate::{engine, evidence, model::*, service::AppService};
+use crate::{engine, evidence, priority, model::*, service::AppService};
 use anyhow::{Result, anyhow};
 use eframe::egui;
 use std::{path::PathBuf, sync::{Arc, mpsc::{self, Receiver, TryRecvError}}};
@@ -82,9 +82,8 @@ impl Desk {
     }
     fn decide(&mut self, state: DecisionState) {
         if let (Some(review), Some(index)) = (&mut self.review, self.selected) {
-            if let Some(indicator) = review.indicators.get(index) {
-                let id = indicator.id.clone();
-                match self.service.decide(review, &[id], state, &self.reason) {
+            if review.indicators.get(index).is_some() {
+                match AppService::decide_verified_indices(review, &[index], state, &self.reason) {
                     Ok(()) => { self.dirty = true; self.notice = "Decision saved in review.".into(); }
                     Err(e) => self.notice = format!("{e:#}"),
                 }
@@ -108,7 +107,7 @@ impl eframe::App for Desk {
         }
         self.intel.poll(ctx);
         egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
-            ui.heading("IOC Desk / Free");
+            ui.heading("IOC Desk / Mini");
             ui.add_enabled_ui(self.worker.is_none(), |ui| {
                 ui.horizontal_wrapped(|ui| {
                     if ui.button("Import files").clicked() {
@@ -157,6 +156,10 @@ impl eframe::App for Desk {
             if let Some(indicator) = self.review.as_ref().and_then(|r| self.selected.and_then(|i| r.indicators.get(i))) {
                 ui.label(format!("{} · {}", indicator.kind, indicator.value));
                 ui.label(format!("Decision: {}", indicator.decision.state.as_str()));
+                let priority = priority::evaluate(indicator, priority::PriorityRules::default());
+                ui.label(format!("Review priority: {}", priority.level.label()));
+                ui.label(format!("{} distinct evidence contents; {} repetition points; {} source points", priority.distinct_source_contents, priority.repeat_points, priority.source_points));
+                ui.label("Priority is not a maliciousness verdict.");
                 egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                     for f in &indicator.findings { ui.label(format!("{}: {}", f.code, f.message)); }
                     for o in &indicator.observations { ui.separator(); ui.label(format!("{} · {}", o.source_name, o.location)); ui.label(&o.raw); ui.label(&o.context); }

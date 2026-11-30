@@ -535,3 +535,15 @@ fn mapped_json_duplicate_fields_and_excessive_nesting_are_rejected() {
     );
     assert!(parse_mapped_json(&nested).is_err());
 }
+
+#[test]
+fn long_text_context_contains_the_actual_late_observation() {
+    let line = format!("{} marker observed.example.net tail {}", "λ".repeat(900), "x".repeat(900));
+    let review = text(&line);
+    let observation = &review.indicators[0].observations[0];
+    assert_eq!(observation.raw, "observed.example.net");
+    assert!(observation.context.contains("marker observed.example.net tail"));
+    assert!(observation.context.chars().count() <= MAX_CONTEXT_CHARS);
+    assert_eq!(observation.decision_evidence_sha256, digest(&line));
+    assert_eq!(review.sources[0].content, line);
+}

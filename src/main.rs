@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand, ValueEnum};
-use iocdesk::{brief, engine, enrichment, evidence, model::*, service::AppService, storage};
+use iocdesk::{brief, history, priority, engine, enrichment, evidence, model::*, service::AppService, storage};
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -95,6 +95,22 @@ enum Command {
         #[arg(short, long)]
         output: PathBuf,
     },
+    /// Explain offline review priority without changing decisions (Free).
+    Priority {
+        review: PathBuf,
+        /// Optional local JSON weights and thresholds.
+        #[arg(long)]
+        rules: Option<PathBuf>,
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Explicitly index and query local saved investigations (Free).
+    History {
+        #[command(subcommand)]
+        command: HistoryCommand,
+    },
     /// Show the active data directory.
     DataDir,
 }
@@ -149,6 +165,30 @@ enum ProfileCommand {
     List,
     Export { id: String, #[arg(short, long)] output: PathBuf },
 }
+#[derive(Subcommand)]
+enum HistoryCommand {
+    /// Record or replace the index of a saved review; does not copy its evidence.
+    Record {
+        review: PathBuf,
+        #[arg(long)]
+        investigation: Option<String>,
+    },
+    /// Find earlier reviews of a typed indicator (canonical or defanged).
+    Find {
+        kind: String,
+        value: String,
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+    },
+    /// List recently indexed reviews by review creation time (bounded).
+    List {
+        #[arg(long, default_value_t = 100)]
+        limit: usize,
+    },
+    /// Remove only the index entry and its sightings, not the review file.
+    Forget { review_id: String },
+}
+
 fn main() {
     if let Err(error) = run() {
         eprintln!("IOC Desk: {error:#}");
@@ -193,6 +233,35 @@ fn run() -> Result<()> {
     };
     let service = AppService::new(data_dir)?;
     match cli.command.unwrap_or(Command::Gui { review: None }) {
+        Command::Priority { review, rules, limit, output } => {
+            let review = service.load_review(&review)?;
+            let rules = rules.as_ref().map(|path| storage::read_json::<priority::PriorityRules>(path)).transpose()?.unwrap_or_default();
+            let report = priority::report(&review, rules, limit)?;
+            if let Some(path) = output {
+                let mut bytes = serde_json::to_vec_pretty(&report)?;
+                bytes.push(b'\n');
+                ensure!(bytes.len() as u64 <= storage::MAX_DOCUMENT_BYTES, "Priority report exceeds the document limit");
+                storage::atomic_create(&path, &bytes)?;
+            } else {
+                print_json(&report)?;
+            }
+        }
+        Command::History { command } => {
+            let mut index = history::History::open(service.data_dir())?;
+            match command {
+                HistoryCommand::Record { review, investigation } => {
+                    let saved = service.load_review(&review)?;
+                    print_json(&index.record(&saved, &review, investigation.as_deref())?)?;
+                }
+                HistoryCommand::Find { kind, value, limit } => {
+                    let kind = IndicatorKind::all().into_iter().find(|item| item.as_str() == kind.as_str())
+                        .context("Use ipv4, ipv6, domain, url, email, md5, sha1, sha256 or sha512")?;
+                    print_json(&index.find(kind, &value, limit)?)?;
+                }
+                HistoryCommand::List { limit } => print_json(&index.list(limit)?)?,
+                HistoryCommand::Forget { review_id } => print_json(&serde_json::json!({"removed": index.forget(&review_id)?}))?,
+            }
+        }
         Command::DataDir => println!("{}", service.data_dir().display()),
         Command::Gui { review } => {
             #[cfg(feature = "gui")]
