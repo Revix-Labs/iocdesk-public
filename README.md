@@ -19,7 +19,7 @@ It is designed for malware researchers, reverse engineers, incident responders, 
 - No account.
 - No activation.
 - No subscription.
-- No license server.
+- No license server. 
 - No mandatory cloud services.
 - No publisher signing credentials.
 
