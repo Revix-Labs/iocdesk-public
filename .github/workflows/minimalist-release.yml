@@ -18,87 +18,150 @@ jobs:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Draft releases are visible only to callers with repository write access.
+
+    # Draft releases are visible only to callers
+    # with repository write access.
     permissions:
       contents: write
+
     outputs:
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
       build: ${{ steps.plan.outputs.build }}
+
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
+
       - name: Read package version and check existing releases
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/minimalist_release.py plan
+
       - name: Test release packaging helpers
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+        run: |
+          python3 -m unittest discover \
+            -s .github/scripts \
+            -p 'test_*.py' -v
 
   build:
     needs: plan
     if: needs.plan.outputs.build == 'true'
+
     strategy:
       fail-fast: false
+
       matrix:
         include:
           - runner: windows-2022
             target: x86_64-pc-windows-msvc
             platform: windows-x64
             suffix: .exe
+
           - runner: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             platform: linux-x86_64
             suffix: ''
+
     name: Build ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+
     defaults:
       run:
         shell: bash
+
     env:
       TARGET: ${{ matrix.target }}
       SUFFIX: ${{ matrix.suffix }}
       VERSION: ${{ needs.plan.outputs.version }}
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: '0'
+
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
       - name: Set up Python for portable packaging
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+
       - name: Install Linux desktop build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config curl ca-certificates \
-            libx11-dev libxkbcommon-dev libxkbcommon-x11-dev libxrandr-dev \
-            libxi-dev libxcursor-dev libgl1-mesa-dev libegl1-mesa-dev \
-            libwayland-dev xdg-desktop-portal xdg-desktop-portal-gtk
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            curl \
+            ca-certificates \
+            libx11-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libxrandr-dev \
+            libxi-dev \
+            libxcursor-dev \
+            libgl1-mesa-dev \
+            libegl1-mesa-dev \
+            libwayland-dev \
+            xdg-desktop-portal \
+            xdg-desktop-portal-gtk
+
       - name: Install native stable Rust toolchain
         run: |
           rustup toolchain install "stable-$TARGET" --profile minimal
+
           rustc "+stable-$TARGET" -vV
-          rustc "+stable-$TARGET" -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+
+          rustc "+stable-$TARGET" -vV \
+            | tr -d '\r' \
+            | grep -Fx "host: $TARGET"
+
       - name: Run native regression tests
-        run: cargo "+stable-$TARGET" test --locked --target "$TARGET" --all-targets
+        run: |
+          cargo "+stable-$TARGET" test \
+            --locked \
+            --target "$TARGET" \
+            --all-targets
+
       - name: Validate standalone CLI build
         if: runner.os == 'Linux'
-        run: cargo "+stable-$TARGET" test --locked --target "$TARGET" --no-default-features --all-targets
+        run: |
+          cargo "+stable-$TARGET" test \
+            --locked \
+            --target "$TARGET" \
+            --no-default-features \
+            --all-targets
+
       - name: Compile release binaries
-        run: cargo "+stable-$TARGET" build --locked --release --target "$TARGET" --bins
+        run: |
+          cargo "+stable-$TARGET" build \
+            --locked \
+            --release \
+            --target "$TARGET" \
+            --bins
+
       - name: Smoke-test compiled CLI and package both executables
         run: |
-          actual=$("./target/$TARGET/release/iocdesk$SUFFIX" --version | tr -d '\r')
+          actual=$(
+            "./target/$TARGET/release/iocdesk$SUFFIX" \
+              --version | tr -d '\r'
+          )
+
           test "$actual" = "iocdesk $VERSION"
+
           "./target/$TARGET/release/iocdesk$SUFFIX" --help
-          python .github/scripts/minimalist_release.py package --target "$TARGET" --version "$VERSION" --directory dist
+
+          python .github/scripts/minimalist_release.py package \
+            --target "$TARGET" \
+            --version "$VERSION" \
+            --directory dist
+
       - name: Upload platform package
         uses: actions/upload-artifact@v7
         with:
@@ -111,27 +174,41 @@ jobs:
 
   release:
     needs: [plan, build]
+
     if: needs.plan.outputs.build == 'true' && needs.build.result == 'success'
+
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+
     permissions:
       contents: write
+
     env:
       VERSION: ${{ needs.plan.outputs.version }}
+
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Download all four native packages
+
+      - name: Download Windows and Linux packages
         uses: actions/download-artifact@v8
         with:
           pattern: mini-*
           path: release-assets
           merge-multiple: true
+
       - name: Verify complete asset set and generate SHA-256 checksums
-        run: python3 .github/scripts/minimalist_release.py verify --version "$VERSION" --directory release-assets
+        run: |
+          python3 .github/scripts/minimalist_release.py verify \
+            --version "$VERSION" \
+            --directory release-assets
+
       - name: Publish GitHub release automatically
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/minimalist_release.py publish --version "$VERSION" --directory release-assets
+        run: |
+          python3 .github/scripts/minimalist_release.py publish \
+            --version "$VERSION" \
+            --directory release-assets
