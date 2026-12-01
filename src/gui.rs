@@ -159,7 +159,7 @@ impl eframe::App for Desk {
                         "Buy me a Redbull",
                         "https://buy.polar.sh/polar_cl_W7vKVEfBeAzeG0BHH2T4TkrIW96Uu3o5boZsk3ZABZd",
                     )
-                    .on_hover_text("Optional support for IOC Desk Mini. Opens Polar checkout in your browser.");
+                    .on_hover_text("Consider supporting us");
                 });
             });
         });
