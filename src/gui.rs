@@ -18,7 +18,7 @@ pub fn run(service: AppService, initial: Option<Review>) -> Result<()> {
         Ok(Box::new(Desk { service, review: initial, path: None, paste: String::new(),
             search: String::new(), reason: String::new(), selected: None, notice: String::new(),
             worker: None, dirty: false, intel: Default::default(), export_format: "csv".into(),
-            all: false, profile: Profile::default(), confirm_replace: false, allow_close: false }))
+            all: false, profile: Profile::default(), confirm_replace: false, allow_close: false, confirm_exit: false }))
     })).map_err(|e| anyhow!("Could not open desktop: {e}"))
 }
 
@@ -39,6 +39,7 @@ struct Desk {
     profile: Profile,
     confirm_replace: bool,
     allow_close: bool,
+    confirm_exit: bool,
 }
 impl Desk {
     fn can_replace(&mut self) -> bool {
@@ -90,6 +91,53 @@ impl Desk {
             }
         }
     }
+    fn exit_dialog(&mut self, ctx: &egui::Context) {
+        if !self.confirm_exit {
+            return;
+        }
+
+        egui::Modal::new(egui::Id::new("confirm_exit"))
+            .show(ctx, |ui| {
+                ui.heading("Exit IOC Desk?");
+
+                if self.dirty {
+                    ui.label("Your review contains unsaved changes.");
+                }
+
+                if self.worker.is_some() {
+                    ui.label("Analysis is still in progress.");
+                }
+
+                ui.horizontal_wrapped(|ui| {
+                    if ui.add_enabled(
+                        self.dirty,
+                        egui::Button::new("Save and exit"),
+                    ).clicked() {
+                        self.save();
+
+                        if !self.dirty {
+                            self.allow_close = true;
+                            self.confirm_exit = false;
+                            ctx.send_viewport_cmd(
+                                egui::ViewportCommand::Close
+                            );
+                        }
+                    }
+
+                    if ui.button("Exit without saving").clicked() {
+                        self.allow_close = true;
+                        self.confirm_exit = false;
+                        ctx.send_viewport_cmd(
+                            egui::ViewportCommand::Close
+                        );
+                    }
+
+                    if ui.button("Cancel").clicked() {
+                        self.confirm_exit = false;
+                    }
+                });
+            });
+    }
 }
 impl eframe::App for Desk {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
@@ -101,9 +149,12 @@ impl eframe::App for Desk {
                 Err(TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
-        if ctx.input(|i| i.viewport().close_requested()) && self.dirty && !self.allow_close {
+        if ctx.input(|i| i.viewport().close_requested())
+            && !self.allow_close
+            && (self.dirty || self.worker.is_some())
+        {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.notice = "Unsaved review. Save it or select Exit without saving.".into();
+            self.confirm_exit = true;
         }
         self.intel.poll(ctx);
         egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
@@ -134,7 +185,14 @@ impl eframe::App for Desk {
                     }
                     ui.checkbox(&mut self.profile.export.defang, "Defang next review");
                     ui.checkbox(&mut self.confirm_replace, "Discard unsaved changes on replace");
-                    if ui.button("Exit without saving").clicked() && self.confirm_replace { self.allow_close = true; ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
+                    if ui.button("Exit").clicked() {
+                        if self.dirty || self.worker.is_some() {
+                            self.confirm_exit = true;
+                        } else {
+                            self.allow_close = true;
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    }
                 });
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("export").selected_text(&self.export_format).show_ui(ui, |ui| {
@@ -217,5 +275,6 @@ impl eframe::App for Desk {
             } else { ui.label("Import files, a folder or pasted evidence to begin."); }
         });
         self.intel.dialog(ctx, self.review.as_ref());
+        self.exit_dialog(ctx);
     }
 }
