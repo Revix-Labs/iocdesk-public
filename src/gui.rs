@@ -156,7 +156,7 @@ impl eframe::App for Desk {
                 ui.small(concat!("IOC Desk Mini v", env!("CARGO_PKG_VERSION")));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.hyperlink_to(
-                        "Consider buying me a Redbull",
+                        "Buy me a Redbull",
                         "https://buy.polar.sh/polar_cl_W7vKVEfBeAzeG0BHH2T4TkrIW96Uu3o5boZsk3ZABZd",
                     )
                     .on_hover_text("Optional support for IOC Desk Mini. Opens Polar checkout in your browser.");
