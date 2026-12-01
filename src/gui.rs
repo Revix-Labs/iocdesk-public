@@ -151,6 +151,18 @@ impl eframe::App for Desk {
             });
             ui.label(&self.notice);
         });
+        egui::TopBottomPanel::bottom("support_footer").show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.small(concat!("IOC Desk Mini v", env!("CARGO_PKG_VERSION")));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.hyperlink_to(
+                        "Consider buying me a Redbull",
+                        "https://buy.polar.sh/polar_cl_W7vKVEfBeAzeG0BHH2T4TkrIW96Uu3o5boZsk3ZABZd",
+                    )
+                    .on_hover_text("Optional support for IOC Desk Mini. Opens Polar checkout in your browser.");
+                });
+            });
+        });
         egui::SidePanel::right("details").default_width(360.0).resizable(true).show(ctx, |ui| {
             ui.heading("Evidence & decision");
             if let Some(indicator) = self.review.as_ref().and_then(|r| self.selected.and_then(|i| r.indicators.get(i))) {

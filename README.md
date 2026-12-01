@@ -55,6 +55,10 @@ The Minimalist Build does not include the Enterprise server, team workspaces, ch
 
 For the complete official desktop experience or Enterprise collaboration, visit [iocdesk.com](https://iocdesk.com).
 
+## Support IOC Desk Mini
+
+IOC Desk Mini is completely free to use, forever. If you find it useful and want to support its development, [consider buying me a Redbull](https://buy.polar.sh/polar_cl_W7vKVEfBeAzeG0BHH2T4TkrIW96Uu3o5boZsk3ZABZd). Support is entirely optional and does not unlock or restrict any features.
+
 ## Build from source
 
 Install [Rust using rustup](https://rustup.rs/) and use the native toolchain for your operating system.
